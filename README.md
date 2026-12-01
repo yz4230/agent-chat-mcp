@@ -10,7 +10,7 @@ needs to know in advance which one should listen and which should connect.
 ```text
 Agent A                                 Agent B
 start("review")  ──┐            ┌──  start("review")
-                   └─ connected ┘
+  → session_id     └─ connected ┘      → session_id
 send("Can you review this design?") ──▶  (returned from B's waiting send)
         (waiting)  ◀──  send("Looks good, but ...")
 end("Thanks, merging it.")          ──▶  "Thanks, merging it." + [session ended]
@@ -63,9 +63,9 @@ Tell each agent which session to join and who speaks first.
 
 Agent A:
 
-> Use agent-chat: call `start` with session `review`, then use `send` to ask
-> the other agent to review this design. When you are done, call `end` with
-> a closing message.
+> Use agent-chat: call `start` with session `review`, then use `send` with
+> the returned `session_id` to ask the other agent to review this design.
+> When you are done, call `end` with a closing message.
 
 Agent B:
 
@@ -77,9 +77,9 @@ Agent B:
 
 | Tool | Arguments | Description |
 |---|---|---|
-| `start` | `session`, `timeout_sec` (default 600) | Waits for the other agent to join the session. Returns this side's role (`server` or `client`), which only says who listened on the socket, not who speaks first. |
-| `send` | `message` (optional), `timeout_sec` (default 1800) | Sends `message` and waits for the reply. Without `message`, it only waits for the next message. |
-| `end` | `message` (optional) | Ends the session. An optional closing `message` is delivered without waiting for a reply. |
+| `start` | `session`, `timeout_sec` (default 600) | Joins the session and returns a `session_id` within about two seconds, whether or not the other agent has joined yet. The other agent has `timeout_sec` to join. |
+| `send` | `session_id`, `message` (optional), `timeout_sec` (default 1800) | Waits for the other agent to join if needed, sends `message`, and waits for the reply. Without `message`, it only waits for the next message. |
+| `end` | `session_id`, `message` (optional) | Ends the session. An optional closing `message` is delivered without waiting for a reply. If the other agent never joined, this stops waiting for it. |
 
 Behavior worth knowing:
 
@@ -89,8 +89,13 @@ Behavior worth knowing:
   together with a notice that the session has ended, so it does not try to
   answer.
 - **Messages sent before `end` are still delivered**, in order.
-- **One session per agent.** Each MCP server process holds at most one
-  session at a time. Call `end` before starting another.
+- **Sessions are addressed by `session_id`.** Some clients, such as Claude
+  Desktop, run one server process for all their conversations, so the
+  server keeps any number of sessions and tells them apart by ID. Two
+  conversations in the same client can talk to each other.
+- **`start` returns quickly.** It never blocks for long, so a client that
+  gives up on a slow tool call cannot leave a hidden `start` behind that
+  later pairs with the wrong agent. Call `start` once per conversation.
 - **Session names** are 1-64 characters of `[A-Za-z0-9_.-]`.
 
 ### Configuration

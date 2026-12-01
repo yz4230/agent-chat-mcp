@@ -29,6 +29,14 @@ const (
 
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 
+// ValidateName reports whether name can be used as a session name.
+func ValidateName(name string) error {
+	if !namePattern.MatchString(name) {
+		return fmt.Errorf("invalid session name %q: use 1-64 characters of [A-Za-z0-9_.-]", name)
+	}
+	return nil
+}
+
 // DefaultDir is where sockets live unless AGENT_CHAT_MCP_DIR is set. It is a fixed
 // path under /tmp rather than $TMPDIR so that agents started with different
 // environments (sandboxes often rewrite TMPDIR) still meet, and so that the
@@ -71,8 +79,8 @@ type frame struct {
 // while holding the lock knows the file was left behind by a dead process
 // and can remove it safely.
 func Rendezvous(ctx context.Context, dir, name string) (*Conn, Role, error) {
-	if !namePattern.MatchString(name) {
-		return nil, "", fmt.Errorf("invalid session name %q: use 1-64 characters of [A-Za-z0-9_.-]", name)
+	if err := ValidateName(name); err != nil {
+		return nil, "", err
 	}
 	if err := ensureDir(dir); err != nil {
 		return nil, "", err
