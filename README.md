@@ -16,14 +16,22 @@ send("Can you review this design?") ──▶  (returned from B's waiting send)
 end("Thanks, merging it.")          ──▶  "Thanks, merging it." + [session ended]
 ```
 
-## Install
+## Installation
+
+With [mise](https://mise.jdx.dev):
+
+```bash
+mise use -g github:yz4230/agent-chat-mcp@latest
+```
+
+With Go 1.27 or later:
 
 ```bash
 go install github.com/yz4230/agent-chat-mcp@latest
 ```
 
-Prebuilt binaries for Linux and macOS (amd64/arm64) are attached to each
-[release](https://github.com/yz4230/agent-chat-mcp/releases).
+Prebuilt archives for Linux and macOS (amd64/arm64) are also available on
+[GitHub Releases](https://github.com/yz4230/agent-chat-mcp/releases).
 Windows is not supported.
 
 ## Set up your agents
